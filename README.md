@@ -26,7 +26,7 @@ A tutor-matching web app I'm building for a friend's tutoring business. Parents 
 - Send a connection request to a tutor and track it under "My Requests" (shown as pending)
 
 **AI Help (partly working)**
-- A chat where a student asks a homework question and gets a step-by-step explanation from an AI tutor, using the OpenAI API through my Python backend
+- A chat where a student asks a homework question and gets a step-by-step explanation from an AI tutor. The request goes through a Supabase Edge Function that calls the OpenAI API, so the API key stays on the server
 
 ## Roadmap
 
@@ -35,7 +35,7 @@ A tutor-matching web app I'm building for a friend's tutoring business. Parents 
 - Handle follow-ups well when a student asks again, for example by rephrasing or simplifying
 - Fix formatting: replies currently show raw characters like `**`
 - Refine the tutor prompt and test it on real homework questions
-- **Practice questions from a textbook chapter:** a student pastes in a chapter and the AI generates practice questions and explains concepts. This is the main AI feature still to build.
+- **Practice questions from a textbook chapter:** a student pastes in a chapter and the AI generates key ideas plus practice questions with explained answers. The backend endpoint (`/practice` in the FastAPI backend) is written. Still to do: build the frontend page for it, then test and refine the prompt.
 
 **2. UI/UX**
 - The interface is a plain first version. I'm redesigning the layout, styling and flows for tutors and parents.
@@ -58,9 +58,9 @@ A tutor-matching web app I'm building for a friend's tutoring business. Parents 
 ## How it works
 
 - **Frontend (React + Vite):** sign-up and login, tutor profile form, tutor search and requests, and the AI Help chat
-- **Supabase:** authentication and the database for tutor profiles and connection requests
+- **Supabase:** authentication, the database for tutor profiles and connection requests, and an Edge Function (`homework-ai`, TypeScript on Deno) that calls the OpenAI API for AI Help
 - **Mapbox Geocoding API:** turns postal codes into coordinates so distances can be calculated
-- **Python backend:** receives the student's question, calls the OpenAI API and returns the answer, so the OpenAI key is never exposed in the browser
+- **Python backend (FastAPI):** a `/practice` endpoint that takes a pasted textbook chapter and asks the OpenAI API for practice questions with explained answers. The frontend doesn't call it yet.
 - **OpenAI API:** powers the AI tutor
 
 I'm building all of it myself: the frontend, backend, database and the API integrations.
@@ -82,15 +82,19 @@ npm run dev
 Frontend environment variables go in `frontend/.env`, for example `VITE_MAPBOX_TOKEN=your-mapbox-public-token`. Use a Mapbox **public** token (starts with `pk.`).
 
 ```bash
-# Backend (second terminal)
-[BACKEND START COMMAND, e.g. activate your virtual environment and run the server]
+# Backend (second terminal, from the LINK folder)
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+uvicorn main:app --reload
 ```
 
-The OpenAI key goes in the backend's `.env` only, never in the frontend.
+The backend runs at `http://127.0.0.1:8000`. It's only needed for the `/practice` endpoint, which the frontend doesn't use yet. The OpenAI key goes in the backend's `.env`, and in your Supabase project's secrets for the `homework-ai` Edge Function. It never goes in the frontend.
 
 ## Tech stack
 
-React, Vite, Python, Supabase, Mapbox Geocoding API, OpenAI API
+React, Vite, Python, FastAPI, Supabase (auth, database, Edge Functions with TypeScript/Deno), Mapbox Geocoding API, OpenAI API
 
 ## What I'm learning from it
 
