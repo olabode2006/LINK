@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { supabase } from './supabaseClient'
 import { geocodePostalCode } from './geocode'
 import { getDistanceKm } from './distance'
+import AIHelp from './AIHelp'
 
 function ParentSearch({ onRequestSent }) {
   const [subject, setSubject] = useState('')
@@ -11,7 +12,7 @@ function ParentSearch({ onRequestSent }) {
   const [results, setResults] = useState([])
   const [error, setError] = useState(null)
   const [searched, setSearched] = useState(false)
-}
+  const [showAIHelp, setShowAIHelp] = useState(false)
 
   async function handleSearch(e) {
     e.preventDefault()
@@ -82,19 +83,30 @@ function ParentSearch({ onRequestSent }) {
     })
 
     if (error) {
-    if (error.code === '23505') {
-     alert('You already sent a request to this tutor.')
+      if (error.code === '23505') {
+        alert('You already sent a request to this tutor.')
+      } else {
+        alert('Could not send request: ' + error.message)
+      }
     } else {
-     alert('Could not send request: ' + error.message)
+      alert('Request sent to ' + tutor.name)
+      if (onRequestSent) onRequestSent()
     }
-  } else {
-    alert('Request sent to ' + tutor.name)
-    onRequestSent()
+  }
+
+  if (showAIHelp) {
+    return <AIHelp onBack={() => setShowAIHelp(false)} />
   }
 
   return (
-    <div>
-      <h2>Find a Tutor</h2>
+    <div className="page">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <h2>Find a Tutor</h2>
+        <button type="button" onClick={() => setShowAIHelp(true)}>
+          AI Help
+        </button>
+      </div>
+
       <form onSubmit={handleSearch}>
         <input
           type="text"
@@ -119,6 +131,7 @@ function ParentSearch({ onRequestSent }) {
         </select>
         <input
           type="number"
+          min="0"
           placeholder="Minimum years experience"
           value={minExperience}
           onChange={(e) => setMinExperience(e.target.value)}
@@ -134,8 +147,10 @@ function ParentSearch({ onRequestSent }) {
           <ul>
             {results.map((tutor) => (
               <li key={tutor.id}>
-                <strong>{tutor.name}</strong> — {tutor.subject}, {tutor.experience_years} yrs, {tutor.online_or_offline}
-                {tutor.distance != null && ` — ${tutor.distance.toFixed(1)} km away`}
+                <span>
+                  <strong>{tutor.name}</strong> - {tutor.subject}, {tutor.experience_years} yrs, {tutor.online_or_offline}
+                  {tutor.distance != null && ` - ${tutor.distance.toFixed(1)} km away`}
+                </span>
                 <button onClick={() => handleConnect(tutor)}>Connect</button>
               </li>
             ))}
